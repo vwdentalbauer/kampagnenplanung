@@ -16,6 +16,17 @@ const json = (body: unknown, status = 200) =>
     headers: { ...CORS, "Content-Type": "application/json" },
   });
 
+/**
+ * Unsichtbare Zeichen (Zero-Width, Richtungsmarken, weiches Trennzeichen,
+ * Byte-Order-Mark) entfernen. Kopierte Adressen tragen sie oft mit sich;
+ * `trim()` allein entfernt sie nicht und die Anmeldung weist sie dann mit
+ * „Unable to validate email address" ab.
+ */
+const UNSICHTBAR = /[\u00AD\u180E\u200B-\u200F\u2060-\u2064\u2066-\u206F\uFEFF]/g;
+function saubereEmail(roh: unknown): string {
+  return String(roh ?? "").replace(UNSICHTBAR, "").trim().toLowerCase();
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
@@ -67,7 +78,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "invite") {
-      const email = String(body.email ?? "").trim().toLowerCase();
+      const email = saubereEmail(body.email);
       const name = String(body.name ?? "");
       const rolle = String(body.rolle ?? "viewer");
       const redirectTo = body.redirectTo ? String(body.redirectTo) : undefined;
@@ -123,7 +134,7 @@ Deno.serve(async (req) => {
       const name = body.name !== undefined ? String(body.name) : undefined;
       const email =
         body.email !== undefined
-          ? String(body.email).trim().toLowerCase()
+          ? saubereEmail(body.email)
           : undefined;
       if (email !== undefined && (!email || !email.includes("@")))
         return json({ error: "Ungültige E-Mail-Adresse." }, 400);

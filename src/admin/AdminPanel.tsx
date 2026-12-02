@@ -1,4 +1,9 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
+import {
+  istGueltigeEmail,
+  normalisiereEmail,
+  verstaendlicherFehler,
+} from "../lib/email";
 import { supabase } from "../lib/supabase";
 import { ROLLEN_LABELS } from "../constants";
 import type { Rolle, Kampagne } from "../types";
@@ -122,7 +127,7 @@ function Nutzerverwaltung() {
       setUsers(d.users ?? []);
       setFehler(null);
     } catch (e) {
-      setFehler((e as Error).message);
+      setFehler(verstaendlicherFehler((e as Error).message));
     } finally {
       setLaedt(false);
     }
@@ -141,7 +146,17 @@ function Nutzerverwaltung() {
   const einladen = async () => {
     setFehler(null);
     setHinweis(null);
-    if (!email.trim()) return;
+    // Unsichtbare Zeichen entfernen, bevor etwas verschickt wird – kopierte
+    // Adressen tragen sie oft mit sich und Supabase weist sie dann ab.
+    const saubereEmail = normalisiereEmail(email);
+    if (!saubereEmail) {
+      setFehler("Bitte eine E-Mail-Adresse angeben.");
+      return;
+    }
+    if (!istGueltigeEmail(saubereEmail)) {
+      setFehler(`„${email.trim()}" ist keine gültige E-Mail-Adresse.`);
+      return;
+    }
     if (passwort && passwort.length < 8) {
       setFehler("Das Start-Passwort muss mindestens 8 Zeichen haben.");
       return;
@@ -149,8 +164,8 @@ function Nutzerverwaltung() {
     try {
       const d = await adminAktion({
         action: "invite",
-        email,
-        name,
+        email: saubereEmail,
+        name: name.trim(),
         rolle,
         // Wenn ein Passwort gesetzt ist: Konto direkt anlegen (ohne E-Mail-Link).
         passwort: passwort || undefined,
@@ -158,7 +173,7 @@ function Nutzerverwaltung() {
       });
       setHinweis(
         d.modus === "passwort"
-          ? `Konto angelegt. Bitte Zugangsdaten weitergeben — E-Mail: ${email} · Passwort: ${passwort}`
+          ? `Konto angelegt. Bitte Zugangsdaten weitergeben — E-Mail: ${saubereEmail} · Passwort: ${passwort}`
           : "Einladung per E-Mail verschickt.",
       );
       setEmail("");
@@ -167,7 +182,7 @@ function Nutzerverwaltung() {
       setPasswort("");
       await laden();
     } catch (e) {
-      setFehler((e as Error).message);
+      setFehler(verstaendlicherFehler((e as Error).message));
     }
   };
 
@@ -176,7 +191,7 @@ function Nutzerverwaltung() {
       await adminAktion({ action: "set_role", id, rolle: neu });
       await laden();
     } catch (e) {
-      setFehler((e as Error).message);
+      setFehler(verstaendlicherFehler((e as Error).message));
     }
   };
 
@@ -190,21 +205,22 @@ function Nutzerverwaltung() {
 
   const profilSpeichern = async () => {
     if (!editId) return;
-    if (!editEmail.trim() || !editEmail.includes("@")) {
-      setFehler("Bitte eine gültige E-Mail-Adresse angeben.");
+    const saubereEmail = normalisiereEmail(editEmail);
+    if (!istGueltigeEmail(saubereEmail)) {
+      setFehler(`„${editEmail.trim()}" ist keine gültige E-Mail-Adresse.`);
       return;
     }
     try {
       await adminAktion({
         action: "set_profil",
         id: editId,
-        name: editName,
-        email: editEmail.trim().toLowerCase(),
+        name: editName.trim(),
+        email: saubereEmail,
       });
       setEditId(null);
       await laden();
     } catch (e) {
-      setFehler((e as Error).message);
+      setFehler(verstaendlicherFehler((e as Error).message));
     }
   };
 
@@ -213,7 +229,7 @@ function Nutzerverwaltung() {
       await adminAktion({ action: "set_aktiv", id, aktiv });
       await laden();
     } catch (e) {
-      setFehler((e as Error).message);
+      setFehler(verstaendlicherFehler((e as Error).message));
     }
   };
 
@@ -223,7 +239,7 @@ function Nutzerverwaltung() {
       await adminAktion({ action: "delete", id });
       await laden();
     } catch (e) {
-      setFehler((e as Error).message);
+      setFehler(verstaendlicherFehler((e as Error).message));
     }
   };
 
@@ -238,7 +254,7 @@ function Nutzerverwaltung() {
       await adminAktion({ action: "set_password", id, passwort: pw });
       setHinweis(`Neues Passwort für ${email}: ${pw}  (bitte weitergeben)`);
     } catch (e) {
-      setFehler((e as Error).message);
+      setFehler(verstaendlicherFehler((e as Error).message));
     }
   };
 
@@ -950,7 +966,7 @@ function LokaleDaten() {
           "Bitte die Seite neu laden.",
       );
     } catch (e) {
-      setFehler((e as Error).message);
+      setFehler(verstaendlicherFehler((e as Error).message));
     } finally {
       setLaeuft(false);
     }
