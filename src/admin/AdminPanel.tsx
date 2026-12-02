@@ -154,7 +154,13 @@ function Nutzerverwaltung() {
       return;
     }
     if (!istGueltigeEmail(saubereEmail)) {
-      setFehler(`„${email.trim()}" ist keine gültige E-Mail-Adresse.`);
+      // Häufigster Fall: Name und E-Mail sind in den Feldern vertauscht.
+      // Dann hilft der Hinweis mehr als die Adresse zu wiederholen.
+      setFehler(
+        !saubereEmail.includes("@") && name.includes("@")
+          ? "Name und E-Mail scheinen vertauscht zu sein – bitte die Felder prüfen."
+          : `„${email.trim()}" ist keine gültige E-Mail-Adresse.`,
+      );
       return;
     }
     if (passwort && passwort.length < 8) {
@@ -265,41 +271,59 @@ function Nutzerverwaltung() {
         <h3 className="mb-2 text-sm font-semibold text-slate-700">
           Neuen Nutzer anlegen
         </h3>
+        {/* Reihenfolge Name -> E-Mail wie in der Bearbeiten-Zeile weiter
+            unten. Dazu feste Beschriftungen: Platzhalter verschwinden beim
+            Tippen, und dann ist nicht mehr zu erkennen, welches Feld welches
+            ist – so landete der Name schon im E-Mail-Feld. */}
         <div className="flex flex-wrap items-end gap-2">
-          <input
-            type="email"
-            placeholder="E-Mail"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-          <input
-            placeholder="Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-          <select
-            value={rolle}
-            onChange={(e) => setRolle(e.target.value as Rolle)}
-            className="rounded-lg border border-slate-300 px-2 py-2 text-sm"
-          >
-            {(Object.keys(ROLLEN_LABELS) as Rolle[]).map((r) => (
-              <option key={r} value={r}>
-                {ROLLEN_LABELS[r]}
-              </option>
-            ))}
-          </select>
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-xs font-medium text-slate-500">Name</span>
+            <input
+              placeholder="Vorname Nachname"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-xs font-medium text-slate-500">E-Mail</span>
+            <input
+              type="email"
+              placeholder="vorname.nachname@dentalbauer.de"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-slate-500">Rolle</span>
+            <select
+              value={rolle}
+              onChange={(e) => setRolle(e.target.value as Rolle)}
+              className="rounded-lg border border-slate-300 px-2 py-2 text-sm"
+            >
+              {(Object.keys(ROLLEN_LABELS) as Rolle[]).map((r) => (
+                <option key={r} value={r}>
+                  {ROLLEN_LABELS[r]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         <div className="mt-2 flex flex-wrap items-end gap-2">
-          <input
-            type="text"
-            placeholder="Start-Passwort (optional – ohne E-Mail-Einladung)"
-            value={passwort}
-            onChange={(e) => setPasswort(e.target.value)}
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-xs font-medium text-slate-500">
+              Start-Passwort (optional – ohne E-Mail-Einladung)
+            </span>
+            <input
+              type="text"
+              placeholder="mindestens 8 Zeichen"
+              value={passwort}
+              onChange={(e) => setPasswort(e.target.value)}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </label>
           <button
             type="button"
             onClick={passwortGenerieren}
